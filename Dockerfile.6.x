@@ -2,6 +2,13 @@
 ##### Builder image
 ARG DEBIAN_VERSION=buster
 FROM docker.io/library/debian:${DEBIAN_VERSION} as builder
+ARG DEBIAN_VERSION
+
+# EOL Debian releases are only available from archive.debian.org.
+RUN \
+  case "${DEBIAN_VERSION}" in buster|bullseye) \
+    sed -i -e "s#deb.debian.org#archive.debian.org#; s#security.debian.org#archive.debian.org#" /etc/apt/sources.list;; \
+  esac
 
 RUN \
   apt update && apt install -y \
@@ -36,8 +43,11 @@ ARG PROXMOX_GPG_FILE=proxmox-ve-release-6.x.gpg
 #ARG PROXMOX_GPG_FILE=proxmox-release-${DEBIAN_VERSION}.gpg
 ARG PROXMOX_GPG_URL=http://download.proxmox.com/debian/${PROXMOX_GPG_FILE}
 
-# Add the debian contrib repos. Needed for zfs.
+# Point EOL Debian releases at archive.debian.org, and add the debian contrib repos. Needed for zfs.
 RUN \
+  case "${DEBIAN_VERSION}" in buster|bullseye) \
+    sed -i -e "s#deb.debian.org#archive.debian.org#; s#security.debian.org#archive.debian.org#" /etc/apt/sources.list;; \
+  esac; \
   if [ -f /etc/apt/sources.list ]; then \
     mv /etc/apt/sources.list /etc/apt/sources.list.bak \
     && cat /etc/apt/sources.list.bak | sed -e "s/main$/main contrib/" > /etc/apt/sources.list; \
